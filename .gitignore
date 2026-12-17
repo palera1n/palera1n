@@ -20,3 +20,4 @@ libusbK-tmp/
 *.tar.gz
 *.lzma
 *-cross
+*musl

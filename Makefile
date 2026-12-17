@@ -16,6 +16,32 @@ PLATFORM ?= host
 
 UNAME_S := $(shell uname -s)
 
+ifneq ($(strip $(CROSS_HOST_TRIPLE)),)
+	CROSS_ARCH := $(firstword $(subst -, ,$(CROSS_HOST_TRIPLE)))
+
+	TOOLCHAIN_PREFIX := $(CROSS_HOST_TRIPLE)
+	TOOLCHAIN_DIR    := $(CURDIR)/$(TOOLCHAIN_PREFIX)
+	TOOLCHAIN_BIN    := $(TOOLCHAIN_DIR)/bin
+
+	export PATH := $(TOOLCHAIN_BIN):$(PATH)
+
+	CC  := $(TOOLCHAIN_PREFIX)-gcc
+	CXX := $(TOOLCHAIN_PREFIX)-g++
+	export CC CXX
+
+	ifeq ($(strip $(CMAKE_SYSROOT)),)
+		CMAKE_SYSROOT := $(shell $(TOOLCHAIN_BIN)/$(TOOLCHAIN_PREFIX)-gcc -print-sysroot 2>/dev/null)
+	endif
+
+	CMAKE_CROSS_ARGS := \
+		-DCMAKE_SYSTEM_NAME=Linux \
+		-DCMAKE_SYSTEM_PROCESSOR="$(CROSS_ARCH)" \
+		-DCMAKE_C_COMPILER="$(TOOLCHAIN_BIN)/$(CC)" \
+		-DCMAKE_CXX_COMPILER="$(TOOLCHAIN_BIN)/$(CXX)"
+else
+	CMAKE_CROSS_ARGS :=
+endif
+
 ifeq ($(PLATFORM),iphoneos)
 	ifneq ($(UNAME_S),Darwin)
 		$(error iOS targets are only supported on macOS)
@@ -37,7 +63,6 @@ endif
 
 CMAKE_ARGS := \
 	$(CMAKE_GENERATOR) \
-	-DCMAKE_SYSROOT="$(CMAKE_SYSROOT)" \
 	-DCROSS_HOST_TRIPLE="$(CROSS_HOST_TRIPLE)" \
 	-DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" \
 	-DWITH_GUI=$(WITH_GUI) \
@@ -46,7 +71,12 @@ CMAKE_ARGS := \
 	-DWITH_BINPACK=$(WITH_BINPACK) \
 	-DWITH_STATIC=$(WITH_STATIC) \
 	-DWITH_CIDERRAIN=$(WITH_CIDERRAIN) \
+	$(CMAKE_CROSS_ARGS) \
 	$(CMAKE_PLATFORM_ARGS)
+
+ifneq ($(strip $(CMAKE_SYSROOT)),)
+	CMAKE_ARGS += -DCMAKE_SYSROOT="$(CMAKE_SYSROOT)"
+endif
 
 ifneq ($(strip $(JOBS)),)
 	BUILD_ARGS := --parallel $(JOBS)
