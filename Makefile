@@ -90,6 +90,16 @@ palera1n:
 ifeq ($(PLATFORM),iphoneos)
 	@codesign --force --sign - --entitlements resources/entitlements.xml build/Debug-iphoneos/palera1n.app/palera1n
 endif
+ifneq ($(strip $(CMAKE_SYSROOT)),)
+	@$(TOOLCHAIN_PREFIX)-strip -s build/palera1n || true
+else ifeq ($(PLATFORM),Linux)
+	@strip -s build/palera1n || true
+else ifeq ($(PLATFORM),macos)
+	@strip -x build/palera1n || true
+	@strip -x build/palera1n.app/Contents/MacOS/palera1n || true
+else ifeq ($(PLATFORM),iphoneos)
+	@strip -s build/Debug-iphoneos/palera1n.app/palera1n || true
+endif
 
 package: palera1n
 	cpack --config build/CPackConfig.cmake -C $(BUILD_TYPE)
