@@ -597,6 +597,16 @@ int main(int argc, char* argv[], char* envp[]) {
 
     #ifdef WITH_GUI
     if (palerain_flags & palerain_option_gui) {
+        // if GDK_BACKEND is not set, set one
+        const char* desktop = getenv("XDG_CURRENT_DESKTOP");
+        if (desktop && strstr(desktop, "GNOME")) {
+            if (getenv("GDK_BACKEND") == nullptr) {
+                // for GNOME wayland this will make the window appear small
+                // maybe this is the correct way to do it? Dunno.
+                setenv("GDK_BACKEND", "x11", 1);
+            }
+        }
+    
         wxEntryStart(argc, argv);
         wxTheApp->CallOnInit();
         wxTheApp->OnRun();
@@ -615,6 +625,7 @@ int main(int argc, char* argv[], char* envp[]) {
             // just use a standard path on lunix
             setenv("TERMINFO", "/usr/share/terminfo", 1);
         }
+        
         ui_run();
         return 0;
     }
