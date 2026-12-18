@@ -37,6 +37,14 @@
 #endif
 #include "../events/event.hpp"
 
+#if defined(__linux__)
+# define MAINFRAME_WIDTH  528
+# define MAINFRAME_HEIGHT 383
+#else
+# define MAINFRAME_WIDTH  480
+# define MAINFRAME_HEIGHT 348
+#endif
+
 wxDEFINE_EVENT(EVT_DEVICE_STATE_UPDATE, wxCommandEvent);
 
 void send_device_state(MainFrame* frame, const DeviceState& state)
@@ -56,7 +64,7 @@ MainFrame::MainFrame()
               wxID_ANY,
               "palera1n - Version " + wxString(PALERAIN_VERSION),
               wxDefaultPosition,
-              wxSize(480, 348),
+              wxSize(MAINFRAME_WIDTH, MAINFRAME_HEIGHT),
               wxDEFAULT_FRAME_STYLE & ~(wxMAXIMIZE_BOX | wxRESIZE_BORDER))
 {
     auto* root = new wxBoxSizer(wxVERTICAL);

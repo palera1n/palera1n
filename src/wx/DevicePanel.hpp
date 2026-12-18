@@ -29,10 +29,17 @@
 #define P1__DEVICE_PANEL_HPP
 
 #include <wx/wx.h>
+#include <wx/version.h>
+
 #include "../events/event.hpp"
 
-#ifdef __linux__
-# define PALERAIN_ST_WRAP wxSP_WRAP
+// bullshit
+#if defined(__linux__)
+# if wxCHECK_VERSION(3, 3, 2)
+#  define PALERAIN_ST_WRAP wxST_WRAP
+# else
+#  define PALERAIN_ST_WRAP wxSP_WRAP
+# endif
 #else
 # define PALERAIN_ST_WRAP wxST_WRAP
 #endif

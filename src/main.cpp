@@ -589,7 +589,7 @@ int main(int argc, char* argv[], char* envp[]) {
     LOG_DEBUG("palera1n_flags: 0x%" PRIx64, palerain_flags);
 
     // communicating with libusb on linux needs root
-    #ifdef __linux__
+    #if defined(__linux__)
     if (geteuid() != 0) {
         LOG_ERROR("You are not running as root, this may cause issues when exploiting...");
     }
