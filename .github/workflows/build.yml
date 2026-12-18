@@ -331,12 +331,6 @@ jobs:
         token: ${{ secrets.BUILD_GITHUB_TOKEN }}
         submodules: recursive
 
-    - name: Setup Procursus
-      uses: beerpiss/procursus-action@fbd8e4db6742ffc2c300b4995587a57bcb66654b # v2.0.2
-      with:
-        cache: true
-        mirror: 'https://apt.procurs.us/'
-
     - name: Download Pongo
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
       with:
@@ -352,7 +346,7 @@ jobs:
     - name: Install dependencies (brew)
       run: |
         brew update
-        brew install make cmake libtool gnu-sed
+        brew install make cmake libtool gnu-sed dpkg
 
     - name: Build
       run: |
