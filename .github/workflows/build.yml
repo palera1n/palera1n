@@ -258,7 +258,7 @@ jobs:
     - name: Install dependencies (apt)
       run: |
         sudo apt update
-        sudo apt install -y build-essential cmake autoconf automake libtool pkg-config zstd jq
+        sudo apt install -y build-essential cmake autoconf automake libtool pkg-config zstd jq libgtk-3-dev
 
     - name: Build
       run: |
