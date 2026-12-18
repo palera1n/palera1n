@@ -39,7 +39,7 @@ if((LINUX AND NOT MINGW) OR IOS OR (APPLE AND NOT IOS AND NOT WITH_GUI))
     install(FILES "${CMAKE_SOURCE_DIR}/docs/p1ctl.8" DESTINATION usr/share/man/man8)
 endif()
 
-if((LINUX AND NOT MINGW) OR IOS OR (APPLE AND NOT IOS AND WITH_GUI))
+if((LINUX AND NOT MINGW AND WITH_GUI) OR IOS OR (APPLE AND NOT IOS AND WITH_GUI))
     include(InstallRequiredSystemLibraries)
     install(
         FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/in.palera.palera1n.desktop"
