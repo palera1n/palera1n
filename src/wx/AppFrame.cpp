@@ -38,8 +38,8 @@
 #include "../events/event.hpp"
 
 #if defined(__linux__)
-# define MAINFRAME_WIDTH  528
-# define MAINFRAME_HEIGHT 383
+# define MAINFRAME_WIDTH  540
+# define MAINFRAME_HEIGHT 392
 #else
 # define MAINFRAME_WIDTH  480
 # define MAINFRAME_HEIGHT 348

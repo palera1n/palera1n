@@ -21,6 +21,8 @@ option(WITH_RAMDISK "Build with ramdisk" ON)
 option(WITH_BINPACK "Build with binpack" ON)
 option(WITH_CIDERRAIN "Build with Ciderra1n instead of Openra1n" OFF)
 
+option(FORCE_STATIC_WX "Force static wxWidgets build" OFF)
+
 # =========================
 # MARK: BUILD REQUIREMENTS
 # =========================
@@ -55,7 +57,7 @@ set(JSON_Install OFF CACHE BOOL "" FORCE)
 
 # wxWidgets
 if(WITH_GUI)
-    if(WITH_STATIC)
+    if(WITH_STATIC OR FORCE_STATIC_WX)
         set(wxBUILD_SHARED OFF CACHE BOOL "" FORCE)
         FetchContent_Declare(
             wxWidgets

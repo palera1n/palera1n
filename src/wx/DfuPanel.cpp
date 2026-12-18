@@ -313,7 +313,14 @@ void DfuPanel::LoadDevice(const std::string& productType)
             button.name
         );
 
-        lbl->SetPosition(wxPoint(button.x, button.y));
+        // window size is different specifically on linux
+        #if defined(__linux__)
+        const wxPoint pos(button.x * 1.17, button.y);
+        #else
+        const wxPoint pos(button.x, button.y);
+        #endif
+
+        lbl->SetPosition(pos);
 
         m_buttonLabels.push_back(lbl);
     }

@@ -258,11 +258,11 @@ jobs:
     - name: Install dependencies (apt)
       run: |
         sudo apt update
-        sudo apt install -y build-essential cmake autoconf automake libtool pkg-config zstd jq libwxgtk3.2-dev
+        sudo apt install -y build-essential cmake autoconf automake libtool pkg-config zstd jq
 
     - name: Build
       run: |
-        make package WITH_GUI=1 WITH_TUI=1 WITH_CIDERRAIN=1 BUILD_TYPE=Release JOBS=$(nproc)
+        make package WITH_GUI=1 WITH_TUI=1 WITH_CIDERRAIN=1 FORCE_STATIC_WX=1 BUILD_TYPE=Release JOBS=$(nproc)
 
     - name: Upload
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
