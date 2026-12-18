@@ -40,6 +40,7 @@
 #include "TuiDfuArt.hpp"
 #include "TuiText.hpp"
 #include "TuiRecoveryPanel.hpp"
+
 #include "../sequence.hpp"
 #include "../events/event.hpp"
 #include "../globals.h"

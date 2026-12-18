@@ -31,7 +31,9 @@
 #define P1__TUI_DFU_PANEL_HPP
 
 #include "TuiPanel.hpp"
+
 #include "../sequence.hpp"
+
 #include <string>
 #include <chrono>
 

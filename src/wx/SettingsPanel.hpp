@@ -31,13 +31,17 @@
 #ifdef WITH_GUI
 
 #include <wx/wx.h>
+
 #include "DevicePanel.hpp"
+#include "SidebarPanel.hpp"
 
 class SettingsPanel;
 class SettingsPanel : public DevicePanel
 {
 public:
     explicit SettingsPanel(MainFrame* frame, wxWindow* parent);
+private:
+    SidebarPanel* m_sidebar = nullptr;
 };
 
 #endif // WITH_GUI

@@ -31,7 +31,10 @@
 #ifdef WITH_GUI
 
 #include <wx/wx.h>
+
 #include "DevicePanel.hpp"
+#include "SidebarPanel.hpp"
+
 #include "../events/event.hpp"
 #include "../sequence.hpp"
 
@@ -68,6 +71,7 @@ private:
     wxStaticBitmap* m_deviceImage = nullptr;
     std::vector<wxStaticText*> m_buttonLabels;
     size_t m_actionExecutedIndex = std::numeric_limits<size_t>::max();
+    SidebarPanel* m_sidebar = nullptr;
 };
 
 

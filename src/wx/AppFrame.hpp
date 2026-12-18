@@ -31,13 +31,14 @@
 #ifdef WITH_GUI
 
 #include <wx/wx.h>
-#include "../events/event.hpp"
 
 #include "MainPanel.hpp"
 #include "SettingsPanel.hpp"
 #include "RecoveryPanel.hpp"
 #include "DfuPanel.hpp"
 #include "ExploitPanel.hpp"
+
+#include "../events/event.hpp"
 
 void send_device_state(MainFrame* frame, const DeviceState& state);
 

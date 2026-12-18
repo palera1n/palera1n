@@ -34,6 +34,7 @@
 
 #include "Tui.hpp"
 #include "TuiText.hpp"
+
 #include "../events/event.hpp"
 #include "../globals.h"
 #include "../paleinfo.h"

@@ -31,13 +31,11 @@
 
 #include <wx/wx.h>
 #include <wx/hyperlink.h>
-#include <wx/mstream.h>
-#include <wx/image.h>
-#include <wx/bitmap.h>
 #include <wx/statline.h>
 
 #include "AppFrame.hpp"
 #include "DevicePanel.hpp"
+#include "SidebarPanel.hpp"
 
 #include "../events/event.hpp"
 #include "../globals.h"
@@ -53,13 +51,6 @@ MainPanel::MainPanel(MainFrame* frame, wxWindow* parent)
     wxInitAllImageHandlers();
     auto* root = new wxBoxSizer(wxHORIZONTAL);
     auto* left = new wxBoxSizer(wxVERTICAL);
-    auto* right = new wxBoxSizer(wxVERTICAL);
-
-    wxMemoryInputStream stream(embedded_logo_png, embedded_logo_png_len);
-    wxImage img(stream, wxBITMAP_TYPE_PNG);
-    wxBitmap bmp(img);
-
-    auto* logo = new wxStaticBitmap(this, wxID_ANY, bmp);
 
     m_deviceTitle = new wxStaticText(this, wxID_ANY, deviceTextString);
     m_deviceSubtitle = new wxStaticText(this, wxID_ANY, deviceTextString2);
@@ -81,11 +72,7 @@ MainPanel::MainPanel(MainFrame* frame, wxWindow* parent)
         "Cameron Katri, Keto et al.)",
         wxDefaultPosition,
         wxDefaultSize,
-        #ifdef __linux__
-            wxSP_WRAP
-        #else
-            wxST_WRAP
-        #endif
+        PALERAIN_ST_WRAP
     );
 
     auto* twitterLabel = new wxStaticText(this, wxID_ANY, "Twitter:");
@@ -118,44 +105,15 @@ MainPanel::MainPanel(MainFrame* frame, wxWindow* parent)
     websiteRow->Add(websiteLabel, 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, 5);
     websiteRow->Add(website, 0, wxALIGN_CENTER_VERTICAL);
 
-    auto* logoText = new wxStaticText(this, wxID_ANY, "palera1n");
-
     auto* quickMode = new wxCheckBox(this, wxID_ANY, "Enable Quick Mode");
-    auto* donateButton = new wxButton(this, wxID_ANY, "Donate");
-    auto* optionsButton = new wxButton(this, wxID_ANY, "Options");
-
-    m_startButton = new wxButton(this, wxID_ANY, "Start");
-    m_startButton->Disable();
-
     quickMode->SetValue(palerain_flags & palerain_option_quick);
 
-    quickMode->Bind(wxEVT_CHECKBOX, [&](wxCommandEvent& e)
+    quickMode->Bind(wxEVT_CHECKBOX, [](wxCommandEvent& e)
     {
         if (e.IsChecked())
             palerain_flags |= palerain_option_quick;
         else
             palerain_flags &= ~palerain_option_quick;
-    });
-
-    donateButton->Bind(wxEVT_BUTTON, [](wxCommandEvent&)
-    {
-        wxLaunchDefaultBrowser("https://patreon.com/palera1n");
-    });
-
-    optionsButton->Bind(wxEVT_BUTTON, [frame](wxCommandEvent&)
-    {
-        frame->ShowSettings();
-    });
-
-    m_startButton->Bind(wxEVT_BUTTON, [frame](wxCommandEvent&)
-    {
-        if (frame->GetDeviceState().mode == DeviceMode::Normal)
-            frame->ShowRecovery();
-        else if (frame->GetDeviceState().mode == DeviceMode::Recovery)
-            frame->ShowDfu();
-        else if (frame->GetDeviceState().mode == DeviceMode::DFU ||
-                frame->GetDeviceState().mode == DeviceMode::Pongo)
-            frame->ShowExploit();
     });
 
     left->Add(m_deviceTitle, 0, wxLEFT | wxRIGHT | wxTOP, 10);
@@ -171,11 +129,7 @@ MainPanel::MainPanel(MainFrame* frame, wxWindow* parent)
         "NOTE: Please ensure you've made a backup of your device before proceeding.\n",
         wxDefaultPosition,
         wxDefaultSize,
-        #ifdef __linux__
-            wxSP_WRAP
-        #else
-            wxST_WRAP
-        #endif
+        PALERAIN_ST_WRAP
     );
 
     wxFont noteFont = warningNote->GetFont();
@@ -189,9 +143,7 @@ MainPanel::MainPanel(MainFrame* frame, wxWindow* parent)
     linksRow->Add(warningNote, 0, wxRIGHT | wxALIGN_TOP, 10);
 
     left->Add(linksRow, 0, wxEXPAND | wxBOTTOM, 10);
-
     left->AddStretchSpacer();
-
     left->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
 
     #if __APPLE__
@@ -207,16 +159,34 @@ MainPanel::MainPanel(MainFrame* frame, wxWindow* parent)
 
     left->Add(quickModeRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
 
-    right->Add(logo, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP | wxLEFT | wxRIGHT, 10);
-    right->Add(logoText, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, 5);
-    right->AddStretchSpacer();
-    right->Add(donateButton, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
-    right->Add(optionsButton, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
-    right->Add(m_startButton, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+    m_sidebar = new SidebarPanel(this);
+    m_sidebar->SetTitle("palera1n");
+
+    m_sidebar->AddButton("Donate", []()
+    {
+        wxLaunchDefaultBrowser("https://patreon.com/palera1n");
+    });
+
+    m_sidebar->AddButton("Options", [frame]()
+    {
+        frame->ShowSettings();
+    });
+
+    m_startButton = m_sidebar->AddButton("Start", [frame]()
+    {
+        if (frame->GetDeviceState().mode == DeviceMode::Normal)
+            frame->ShowRecovery();
+        else if (frame->GetDeviceState().mode == DeviceMode::Recovery)
+            frame->ShowDfu();
+        else if (frame->GetDeviceState().mode == DeviceMode::DFU ||
+                 frame->GetDeviceState().mode == DeviceMode::Pongo)
+            frame->ShowExploit();
+    }, false);
 
     root->Add(left, 1, wxEXPAND);
-    root->Add(new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLI_VERTICAL), 0, wxEXPAND | wxTOP | wxBOTTOM, 10);
-    root->Add(right, 0, wxEXPAND);
+    root->Add(new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLI_VERTICAL),
+              0, wxEXPAND | wxTOP | wxBOTTOM, 10);
+    root->Add(m_sidebar, 0, wxEXPAND);
 
     SetSizer(root);
 }

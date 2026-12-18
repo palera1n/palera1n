@@ -31,7 +31,9 @@
 #ifdef WITH_GUI
 
 #include <wx/wx.h>
+
 #include "DevicePanel.hpp"
+#include "SidebarPanel.hpp"
 
 class RecoveryPanel;
 class RecoveryPanel : public DevicePanel
@@ -48,6 +50,7 @@ private:
     wxStaticText* m_statusText = nullptr;
     wxTimer m_timer;
     bool m_isEnteringRecovery = false;
+    SidebarPanel* m_sidebar = nullptr;
 };
 
 

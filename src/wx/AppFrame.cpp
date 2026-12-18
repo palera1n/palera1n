@@ -30,8 +30,9 @@
 #include "AppFrame.hpp"
 
 #include <wx/wx.h>
+
 #include "../globals.h"
-#if defined(WITH_GUI) && defined(__linux__)
+#if defined(__linux__)
 # include "../udev_helper.h"
 #endif
 #include "../events/event.hpp"

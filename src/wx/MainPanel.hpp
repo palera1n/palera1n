@@ -31,7 +31,10 @@
 #ifdef WITH_GUI
 
 #include <wx/wx.h>
+
 #include "DevicePanel.hpp"
+#include "SidebarPanel.hpp"
+
 #include "../events/event.hpp"
 
 class MainPanel;
@@ -44,6 +47,7 @@ private:
     wxStaticText* m_deviceTitle = nullptr;
     wxStaticText* m_deviceSubtitle = nullptr;
     wxButton* m_startButton = nullptr;
+    SidebarPanel* m_sidebar = nullptr;
 };
 
 #endif // WITH_GUI

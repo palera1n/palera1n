@@ -31,6 +31,12 @@
 #include <wx/wx.h>
 #include "../events/event.hpp"
 
+#ifdef __linux__
+# define PALERAIN_ST_WRAP wxSP_WRAP
+#else
+# define PALERAIN_ST_WRAP wxST_WRAP
+#endif
+
 class MainFrame;
 class DevicePanel : public wxPanel
 {

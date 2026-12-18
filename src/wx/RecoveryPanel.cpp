@@ -30,15 +30,13 @@
 #include "RecoveryPanel.hpp"
 
 #include <wx/wx.h>
-#include <wx/mstream.h>
-#include <wx/image.h>
-#include <wx/bitmap.h>
 #include <wx/statline.h>
 
 #include <thread>
 
 #include "AppFrame.hpp"
 #include "DevicePanel.hpp"
+#include "SidebarPanel.hpp"
 
 #include "../events/event.hpp"
 #include "../globals.h"
@@ -51,32 +49,13 @@ RecoveryPanel::RecoveryPanel(MainFrame* frame, wxWindow* parent)
     Bind(wxEVT_SHOW, &RecoveryPanel::OnShow, this);
     auto* root = new wxBoxSizer(wxHORIZONTAL);
     auto* left = new wxBoxSizer(wxVERTICAL);
-    wxMemoryInputStream stream(embedded_logo_png, embedded_logo_png_len);
-    wxImage img(stream, wxBITMAP_TYPE_PNG);
-    wxBitmap bmp(img);
-    auto* logo = new wxStaticBitmap(this, wxID_ANY, bmp);
-    auto* logoText = new wxStaticText(this, wxID_ANY, "Recovery");
-    auto* right = new wxBoxSizer(wxVERTICAL);
 
     m_statusText = new wxStaticText(this, wxID_ANY, "");
-    m_backButton = new wxButton(this, wxID_ANY, "Back");
-    m_nextButton = new wxButton(this, wxID_ANY, "Next");
 
-    m_backButton->Bind(wxEVT_BUTTON, [frame](wxCommandEvent&)
-    {
-        frame->ShowMain();
-    });
-    m_nextButton->Bind(wxEVT_BUTTON, [this](wxCommandEvent&)
-    {
-        m_statusText->SetLabel("Entering recovery mode...");
-        m_backButton->Disable();
-        m_nextButton->Disable();
-        EnterRecoveryMode();
-    });
     m_timer.Bind(wxEVT_TIMER, [this](wxTimerEvent&)
     {
-        m_backButton->Enable();
-        m_nextButton->Enable();
+        if (m_backButton) m_backButton->Enable();
+        if (m_nextButton) m_nextButton->Enable();
         m_isEnteringRecovery = false;
 
         GetMainFrame()->ShowDfu();
@@ -88,23 +67,29 @@ RecoveryPanel::RecoveryPanel(MainFrame* frame, wxWindow* parent)
         "The device needs to be put into DFU mode to apply the jailbreak. This is a manual process and we will guide you through it.",
         wxDefaultPosition,
         wxDefaultSize,
-        #ifdef __linux__
-            wxSP_WRAP
-        #else
-            wxST_WRAP
-        #endif
+        PALERAIN_ST_WRAP
     ), 0, wxALL, 10);
     left->Add(m_statusText, 0, wxALL, 10);
 
-    right->Add(logo, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP | wxLEFT | wxRIGHT, 10);
-    right->Add(logoText, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, 5);
-    right->AddStretchSpacer();
-    right->Add(m_backButton, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
-    right->Add(m_nextButton, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+    m_sidebar = new SidebarPanel(this);
+    m_sidebar->SetTitle("Recovery");
+
+    m_backButton = m_sidebar->AddButton("Back", [frame]()
+    {
+        frame->ShowMain();
+    });
+
+    m_nextButton = m_sidebar->AddButton("Next", [this]()
+    {
+        m_statusText->SetLabel("Entering recovery mode...");
+        if (m_backButton) m_backButton->Disable();
+        if (m_nextButton) m_nextButton->Disable();
+        EnterRecoveryMode();
+    });
 
     root->Add(left, 1, wxEXPAND);
     root->Add(new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLI_VERTICAL), 0, wxEXPAND | wxTOP | wxBOTTOM, 10);
-    root->Add(right, 0, wxEXPAND);
+    root->Add(m_sidebar, 0, wxEXPAND);
 
     SetSizer(root);
 }

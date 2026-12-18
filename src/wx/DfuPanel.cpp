@@ -64,22 +64,12 @@ DfuPanel::DfuPanel(MainFrame* frame, wxWindow* parent)
 
     auto* root = new wxBoxSizer(wxHORIZONTAL);
     auto* left = new wxBoxSizer(wxVERTICAL);
-    wxMemoryInputStream stream(embedded_logo_png, embedded_logo_png_len);
-    wxImage img(stream, wxBITMAP_TYPE_PNG);
-    wxBitmap bmp(img);
-    auto* logo = new wxStaticBitmap(this, wxID_ANY, bmp);
-    auto* logoText = new wxStaticText(this, wxID_ANY, "DFU");
-    auto* right = new wxBoxSizer(wxVERTICAL);
 
     m_headerText = new wxStaticText(this, wxID_ANY,
         "Time to put the device into DFU mode.",
         wxDefaultPosition,
         wxDefaultSize,
-        #ifdef __linux__
-            wxSP_WRAP
-        #else
-            wxST_WRAP
-        #endif
+        PALERAIN_ST_WRAP
     );
     left->Add(m_headerText, 0, wxTOP | wxLEFT | wxRIGHT, 10);
 
@@ -105,24 +95,6 @@ DfuPanel::DfuPanel(MainFrame* frame, wxWindow* parent)
     m_stepsSizer = new wxBoxSizer(wxVERTICAL);
     left->Add(m_stepsSizer, 0, wxEXPAND | wxBOTTOM | wxLEFT | wxRIGHT, 10);
 
-    m_backButton = new wxButton(this, wxID_ANY, "Back");
-    m_startButton = new wxButton(this, wxID_ANY, "Start");
-
-    m_backButton->Bind(wxEVT_BUTTON, [frame, this](wxCommandEvent&)
-    {
-        Reboot();
-        frame->ShowMain();
-    });
-
-    m_startButton->Bind(wxEVT_BUTTON, [this](wxCommandEvent&)
-    {
-        m_isEnteringDfu = true;
-        m_backButton->Disable();
-        m_startButton->Disable();
-
-        StartSequence(m_sequence);
-    });
-
     m_timer.Bind(wxEVT_TIMER, [this](wxTimerEvent&)
     {
         RunStep();
@@ -131,20 +103,33 @@ DfuPanel::DfuPanel(MainFrame* frame, wxWindow* parent)
     m_stagnentTimer.Bind(wxEVT_TIMER, [this](wxTimerEvent&)
     {
         m_headerText->SetLabel("Time to put the device into DFU mode.");
-        m_backButton->Enable();
-        m_startButton->Enable();
+        if (m_backButton) m_backButton->Enable();
+        if (m_startButton) m_startButton->Enable();
         GetMainFrame()->ShowExploit();
     });
 
-    right->Add(logo, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP | wxLEFT | wxRIGHT, 10);
-    right->Add(logoText, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, 5);
-    right->AddStretchSpacer();
-    right->Add(m_backButton, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
-    right->Add(m_startButton, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+    m_sidebar = new SidebarPanel(this);
+    m_sidebar->SetTitle("DFU");
+
+    m_backButton = m_sidebar->AddButton("Back", [frame, this]()
+    {
+        Reboot();
+        frame->ShowMain();
+    });
+
+    m_startButton = m_sidebar->AddButton("Start", [this]()
+    {
+        m_isEnteringDfu = true;
+        if (m_backButton) m_backButton->Disable();
+        if (m_startButton) m_startButton->Disable();
+
+        StartSequence(m_sequence);
+    });
 
     root->Add(left, 1, wxEXPAND);
-    root->Add(new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLI_VERTICAL), 0, wxEXPAND | wxTOP | wxBOTTOM, 10);
-    root->Add(right, 0, wxEXPAND);
+    root->Add(new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLI_VERTICAL),
+              0, wxEXPAND | wxTOP | wxBOTTOM, 10);
+    root->Add(m_sidebar, 0, wxEXPAND);
 
     SetSizer(root);
 }
