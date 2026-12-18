@@ -212,7 +212,7 @@ void DfuPanel::OnShow(wxShowEvent& event)
 void DfuPanel::LoadDevice(const std::string& productType)
 {
     const wxColour active =
-        wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT);
+        wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT);
 
     const wxColour inactive =
         wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT);
@@ -373,7 +373,7 @@ void DfuPanel::RunStep()
         return;
 
     const wxColour active =
-        wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT);
+        wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT);
 
     const wxColour inactive =
         wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT);
