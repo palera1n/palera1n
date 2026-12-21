@@ -1,6 +1,7 @@
 #ifdef TUI
 
 #include <tui.h>
+#include <signal.h>
 
 #ifdef __linux__
 #include <gpm.h>
@@ -19,11 +20,28 @@ char tui_last_key = 0;
 bool using_gpm = false;
 #endif
 
+static int read_byte(void) {
+    unsigned char byte;
+    ssize_t n;
+    do {
+        n = read(STDIN_FILENO, &byte, 1);
+    } while (n < 0 && errno == EINTR);
+    return n == 1 ? byte : EOF;
+}
+
 int tui_get_input(void) {
-    char c = getc(stdin);
-    if (c == '\x1b' && getc(stdin) == '[') {
-        char c3 = getc(stdin);
-        switch (c3) {
+    int c = read_byte();
+    if (c == EOF) return EOF;
+    if (c == '\x1b') {
+        int c2 = read_byte();
+        if (c2 == EOF) return EOF;
+        if (c2 != '[') {
+            tui_last_key = c;
+            return TUI_INPUT_ESCAPE;
+        }
+        switch (read_byte()) {
+        case EOF:
+            return EOF;
         case 'D':
             return TUI_INPUT_LEFT;
         case 'C':
@@ -35,15 +53,15 @@ int tui_get_input(void) {
         case 'Z':
             return TUI_INPUT_TAB_BACK;
         case 'M': {
-            char c4 = getc(stdin);
-            char c5 = getc(stdin);
-            char c6 = getc(stdin);
+            int button = read_byte();
+            if (button == EOF) return EOF;
+            int x = read_byte();
+            if (x == EOF) return EOF;
+            int y = read_byte();
+            if (y == EOF) return EOF;
 
-            int new_mouse_x = c5 - 33;
-            if (new_mouse_x < 0) new_mouse_x += 256;
-            int new_mouse_y = c6 - 33;
-            if (new_mouse_y < 0) new_mouse_y += 256;
-            int mouse_button = c4 & 3;
+            int new_mouse_x = (unsigned char)(x - 33);
+            int new_mouse_y = (unsigned char)(y - 33);
 
             if (tui_mouse_x != new_mouse_x || tui_mouse_y != new_mouse_y) {
                 tui_mouse_x = new_mouse_x;
@@ -51,8 +69,8 @@ int tui_get_input(void) {
                 return TUI_INPUT_MOUSE_MOVE;
             }
 
-            if (tui_mouse_button != (c4 & 1)) {
-                tui_mouse_button = c4 & 1;
+            if (tui_mouse_button != (button & 1)) {
+                tui_mouse_button = button & 1;
                 if (tui_mouse_button == 0) {
                     return TUI_INPUT_MOUSE_DOWN;
                 } else {
@@ -89,10 +107,8 @@ int tui_get_input(void) {
 #ifdef __linux__
 void *tui_gpm_thread(void *arg) {
     Gpm_Event event;
-    while (1) {
-        if (Gpm_GetEvent(&event) == -1) {
-            exit(1);
-        }
+    using_gpm = true;
+    while (Gpm_GetEvent(&event) > 0) {
         tui_mouse_x = event.x - 1;
         tui_mouse_y = event.y - 1;
         if (event.type & GPM_MOVE) {
@@ -115,32 +131,38 @@ void *tui_gpm_thread(void *arg) {
             continue;
         }
     }
+    using_gpm = false;
+    return NULL;
 }
 #endif
 
 void *tui_input_thread(void *arg) {
 #ifdef __linux__
-    if (strncmp(getenv("TERM"), "linux", 5) == 0) {
+    const char *term = getenv("TERM");
+    if (term && strncmp(term, "linux", 5) == 0) {
         Gpm_Connect conn;
-        Gpm_Event event;
         conn.eventMask = GPM_UP | GPM_DOWN;
         conn.defaultMask = ~0;
         conn.minMod = 0;
         conn.maxMod = 0xffff;
         if (Gpm_Open(&conn, 0) != -1) {
-            using_gpm = true;
             pthread_t gpm_thread;
-            pthread_create(&gpm_thread, NULL, tui_gpm_thread, NULL);
+            if (pthread_create(&gpm_thread, NULL, tui_gpm_thread, NULL) == 0) {
+                pthread_detach(gpm_thread);
+            } else {
+                Gpm_Close();
+            }
         }
     }
 #endif
-    while (1) {
-        int input = tui_get_input();
+    int input;
+    while ((input = tui_get_input()) != EOF) {
         tui_last_event = TUI_EVENT_INPUT;
         tui_last_input = input;
         sem_post(tui_event_semaphore);
     }
-    return 0;
+    tui_terminate(SIGHUP);
+    return NULL;
 }
 
 int tui_get_event(void) {

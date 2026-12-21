@@ -25,7 +25,6 @@
 
 #ifdef __APPLE__
 int proc_pidpath(int pid, void * buffer, uint32_t buffersize);
-char random_sem_name[sizeof("palera1n.tui_event_semaphore") + 16 + 1];
 #endif
 
 static int tui_state = 0;
@@ -38,12 +37,12 @@ bool supports_bright_colors = true;
 static struct termios saved_termios;
 
 int redraw_screen(void) {
+    struct winsize w;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) < 0) return -1;
+
     SETCOLOR(FG_BRIGHT_WHITE, BG_BLACK);
     CLEAR_SCREEN;
     MOVETO(0, 0);
-    
-    struct winsize w;
-    ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
     if (w.ws_col < 80 || w.ws_row < 24) {
         LOG(LOG_FATAL, "Terminal size must be at least 80x24");
         printf("\033[37;41mERROR: Terminal size must be at least 80x24!");
@@ -87,40 +86,47 @@ int redraw_screen(void) {
 static int destroy_window(void) {
     if (!tui_started) return 0;
     tui_started = false;
-    tcsetattr(STDIN_FILENO, 0, &saved_termios);
+    tcsetattr(STDIN_FILENO, TCSANOW, &saved_termios);
     MOUSEOFF;
     CLEAR_SCREEN;
 
     MOVETO(0, 0);
     RMCUP;
     CNORM;
-    
+    fflush(stdout);
+
     return 0;
 }
 
 static int init_window(void) {
     setlocale(LC_ALL, NULL);
 
-    tui_started = true;
     struct winsize w;
-    ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) < 0) {
+        LOG(LOG_FATAL, "Failed to read terminal size: %s", strerror(errno));
+        return -1;
+    }
     if (w.ws_col < 80 || w.ws_row < 24) {
-        tui_started = false;
         LOG(LOG_FATAL, "Terminal size must be at least 80x24");
         return -1;
     }
-    LOG(LOG_VERBOSE3, "cols: %d, rows: %d\n", w.ws_col, w.ws_row);
-    SMCUP;
-    CIVIS;
-    fflush(stdout);
-    struct termios term;
-    tcgetattr(STDIN_FILENO, &term);
-    tcgetattr(STDIN_FILENO, &saved_termios);
+    if (tcgetattr(STDIN_FILENO, &saved_termios) < 0) {
+        LOG(LOG_FATAL, "Failed to read terminal settings: %s", strerror(errno));
+        return -1;
+    }
+    struct termios term = saved_termios;
     cfmakeraw(&term);
     term.c_lflag |= ISIG;
-    tcsetattr(STDIN_FILENO, 0, &term);
+    if (tcsetattr(STDIN_FILENO, TCSANOW, &term) < 0) {
+        LOG(LOG_FATAL, "Failed to set terminal mode: %s", strerror(errno));
+        return -1;
+    }
 
+    tui_started = true;
+    SMCUP;
+    CIVIS;
     MOUSEON;
+    fflush(stdout);
 
     return 0;
 }
@@ -133,33 +139,55 @@ extern char** saved_envp;
 
 void tui_terminate(int sig) {
     destroy_window();
+    if (sig == SIGHUP) exit(1);
     if (tui_is_restarting) {
 #ifdef __APPLE__
-    sem_close(tui_event_semaphore);
-    sem_unlink(random_sem_name);
-    char pathbuf[4096];
-    if (proc_pidpath(getpid(), pathbuf, sizeof(pathbuf)) <= 0) {
-        LOG(LOG_FATAL, "Failed to get path of running executable");
+        sem_close(tui_event_semaphore);
+        char pathbuf[4096];
+        if (proc_pidpath(getpid(), pathbuf, sizeof(pathbuf)) <= 0) {
+            LOG(LOG_FATAL, "Failed to get path of running executable");
+            exit(1);
+        }
+
+        execve(pathbuf, saved_argv, saved_envp);
+#elif defined(__linux__)
+        execve("/proc/self/exe", saved_argv, saved_envp);
+#endif
+        LOG(LOG_FATAL, "Failed to restart: %s", strerror(errno));
         exit(1);
     }
-    
-    execve(pathbuf, saved_argv, saved_envp);
-#elif defined(__linux__)
-    execve("/proc/self/exe", saved_argv, saved_envp);
-#endif
-    } else {
-        exit(0);
-    }
+    exit(0);
 }
 
 static void resize_handler(int sig) {
     redraw_screen();
 }
 
-int tui(void) {
-    if (strncmp(getenv("TERM"), "xterm", 5) != 0) {
-        supports_bright_colors = false;
+static int init_event_semaphore(void) {
+#ifdef __APPLE__
+    char name[sizeof("/0000000000000000")];
+    snprintf(name, sizeof(name), "/%08x%08x", arc4random(), arc4random());
+    tui_event_semaphore = sem_open(name, O_CREAT | O_EXCL, 0600, 0);
+    if (tui_event_semaphore == SEM_FAILED) return -1;
+
+    // keep the semaphore open without leaving a name behind
+    if (sem_unlink(name) < 0) {
+        int err = errno;
+        sem_close(tui_event_semaphore);
+        errno = err;
+        return -1;
     }
+    return 0;
+#else
+    static sem_t event_semaphore;
+    tui_event_semaphore = &event_semaphore;
+    return sem_init(tui_event_semaphore, 0, 0);
+#endif
+}
+
+int tui(void) {
+    const char *term = getenv("TERM");
+    supports_bright_colors = term && strncmp(term, "xterm", 5) == 0;
     srand(time(NULL));
     int ret = 0;
     if ((ret = init_window())) return ret;
@@ -168,30 +196,25 @@ int tui(void) {
     signal(SIGQUIT, tui_terminate);
     signal(SIGWINCH, resize_handler);
 
-#ifdef __APPLE__
-    // generate a 16 character random hex string from urandom
-    int fd = open("/dev/urandom", O_RDONLY);
-    if (fd < 0) {
-        LOG(LOG_FATAL, "Failed to open /dev/urandom");
+    if (init_event_semaphore() < 0) {
+        int err = errno;
+        destroy_window();
+        LOG(LOG_FATAL, "Failed to create event semaphore: %s", strerror(err));
         return -1;
     }
-    uint8_t random[8];
-    if (read(fd, random, 8) != 8) {
-        LOG(LOG_FATAL, "Failed to read from /dev/urandom");
-        return -1;
-    }
-    close(fd);
-    for (int i = 0; i < 8; i++) {
-        sprintf(&random_sem_name[i * 2], "%02x", random[i]);
-    }
-    sem_unlink(random_sem_name);
-    tui_event_semaphore = sem_open(random_sem_name, O_CREAT, 0644, 0);
-#else
-    tui_event_semaphore = malloc(sizeof(sem_t));
-    sem_init(tui_event_semaphore, 0, 0);
-#endif
+
     pthread_t input_thread;
-    pthread_create(&input_thread, NULL, tui_input_thread, NULL);
+    ret = pthread_create(&input_thread, NULL, tui_input_thread, NULL);
+    if (ret != 0) {
+#ifdef __APPLE__
+        sem_close(tui_event_semaphore);
+#else
+        sem_destroy(tui_event_semaphore);
+#endif
+        destroy_window();
+        LOG(LOG_FATAL, "Failed to start input thread: %s", strerror(ret));
+        return -1;
+    }
 
     tui_devhelper();
 
