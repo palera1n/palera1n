@@ -175,7 +175,11 @@ void TuiFrame::DrawUi() {
     erase();
 
     if (rows < HEIGHT || cols < WIDTH) {
-        mvprintw(rows / 2, (cols - 34) / 2, "Terminal too small, need 80x24");
+        static const std::string minimum = std::to_string(WIDTH) + "x" + std::to_string(HEIGHT);
+        static const std::string warning = "Terminal too small, need " + minimum;
+        const auto& message = cols < static_cast<int>(warning.size()) ? minimum : warning;
+        const int x = std::max(0, (cols - static_cast<int>(message.size())) / 2);
+        mvaddnstr(rows / 2, x, message.c_str(), cols);
         refresh();
         return;
     }
