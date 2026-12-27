@@ -169,7 +169,7 @@ make palera1n_mingw
 - [kok3shidoll](https://github.com/kok3shidoll) - Checkm8 (1337) exploit re-implementation (libciderra1n), PongoOS patches, ROP chain generator
 - [checkra1n](https://checkra.in) - Checkra1n, PongoOS, payloads, DFU helper & device assets
 - [staturnz](https://github.com/staturnz) - Liteusb, Loader contributions
-- [libusb](https://github.com/libimobiledevice/libimobiledevice) - Library for access to usb-devices, used by libopenra1n
+- [libusb](https://github.com/libusb/libusb) - Library for access to usb-devices, used by libopenra1n
 - [idevice](https://github.com/jkcoxson/idevice) - Library for access to usbmuxd devices
 - [sarah](https://github.com/plooshi) - Plooshfinder, plooshinit, various legacy patches
 - [Procursus](https://github.com/ProcursusTeam/Procursus) - Bootstrap & binpack
@@ -186,6 +186,6 @@ make palera1n_mingw
 
 ## License
 
-Project is licensed under the MIT license. You can see the full details of the license [here](https://github.com/khcrysalis/PlumeImpactor/blob/main/LICENSE). Some components may be licensed under different licenses, see their respective directories for details.
+Project is licensed under the MIT license. You can see the full details of the license [here](../LICENSE). Some components may be licensed under different licenses, see their respective directories for details.
 
 Many things included in this program are made and developed by the Checkra1n team. Please do NOT contact the Checkra1n team for Palera1n, they are not responsible for this program. The original Checkra1n payloads are from [here](https://checkra.in/1337).
